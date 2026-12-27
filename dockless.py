@@ -23,6 +23,70 @@ CFG=BASE/"window_layout.json"
 MAIN_CLASS="DigiAppWndClass"
 MDI_CLASS="DigiMDIWndClass"
 LAB="Dockless Test"
+VERSION="0.1.9"
+# Original controller status strings remain stable; only presentation is translated.
+EN={
+    "GlazeWM не отпустил Mix. Повторите возврат.": "GlazeWM did not release Mix. Retry restoration.",
+    "GlazeWM по-прежнему управляет Mix. Повторите возврат.": "GlazeWM still manages Mix. Retry restoration.",
+    "Не удалось восстановить нормальный размер Mix. Попробуйте Window → Mix.": "Could not restore Mix to its normal size. Try Window → Mix.",
+    "Pro Tools не открыт.": "Pro Tools is not open.",
+    "Ожидание: Pro Tools занят или свёрнут.": "Waiting: Pro Tools is busy or minimized.",
+    "Mix отделён. Edit и верхнее меню остаются в Pro Tools.": "Mix is detached. Edit and the main menu remain in Pro Tools.",
+    "Откройте окно Mix (Window → Mix).": "Open the Mix window (Window → Mix).",
+    "Откройте окно Edit (Window → Edit).": "Open the Edit window (Window → Edit).",
+    "Mix и Edit относятся к разным сессиям; ничего не изменено.": "Mix and Edit belong to different sessions; nothing changed.",
+    "Mix отделён; GlazeWM управляет им на выбранном мониторе.": "Mix is detached; GlazeWM manages it on the selected monitor.",
+    "Сначала включите независимый Mix.": "Enable independent Mix first.",
+    "Сначала верните окно Mix к обычному размеру.": "Restore Mix to its normal size first.",
+    "Mix перенесён GlazeWM на выбранный монитор.": "GlazeWM moved Mix to the selected monitor.",
+    "GlazeWM управляет Mix, но перенос не подтверждён.": "GlazeWM manages Mix, but the move was not confirmed.",
+    "Перенос Mix не подтверждён Windows.": "Windows did not confirm the Mix transfer.",
+    "Mix перенесён на выбранный монитор.": "Mix moved to the selected monitor.",
+    "Выключено. Окна Pro Tools не изменены.": "Disabled. Pro Tools windows are unchanged.",
+    "Окна без границ  /  Pro Tools 12.5": "Windows without boundaries  /  Pro Tools 12.5",
+    "Светлая": "Light",
+    "СОСТОЯНИЕ": "STATUS",
+    "Микшер": "Mixer",
+    "Включить независимый Mix": "Enable independent Mix",
+    "Mix на выбранный монитор": "Mix to selected monitor",
+    "Запомнить раскладку": "Remember layout",
+    "Вернуть окна": "Recover windows",
+    "Настройки": "Settings",
+    "Язык / Language": "Language / Язык",
+    "Монитор для Mix": "Mix monitor",
+    "GlazeWM — управление микшером": "GlazeWM — mixer window management",
+    "Защита от потери и схлопывания окон": "Protect against lost and collapsed windows",
+    "Перемещать дополнительные панели влево": "Move additional panels to the left",
+    "Восстанавливать раскладку при открытии сессии": "Restore layout when a session opens",
+    "Разрешить все открытые сессии": "Allow all open sessions",
+    "Скрыть  ·  Ctrl+Alt+F12": "Hide  ·  Ctrl+Alt+F12",
+    "Скрыть (повторный запуск покажет окно)": "Hide (relaunch to show window)",
+    "Сохраняйте копию проекта. Перед закрытием верните окна.": "Use a session copy. Restore windows before closing.",
+    "Светлая ☀": "Light ☀",
+    "Тёмная ☾": "Dark ☾",
+    "Автоматически (соседний монитор)": "Automatic (adjacent monitor)",
+    "Монитор": "Monitor",
+    "  ·  основной": "  ·  primary",
+    "Вернуть исходные окна": "Restore original windows",
+    "Ошибка: ": "Error: ",
+    "Выключено. Исходные окна возвращены.": "Disabled. Original windows restored.",
+    "Выключить / вернуть окна": "Disable / restore windows",
+    "Возвращено окон: ": "Recovered windows: ",
+    "Размер Mix восстановлен по раскладке GlazeWM.": "Mix size restored from the GlazeWM layout.",
+    "Защита размера Mix: ": "Mix size protection: ",
+    "Защита границ: ": "Window boundary protection: ",
+    "Раскладка сохранена на диске.": "Layout saved to disk."
+}
+
+def translate(message, language):
+    message=str(message)
+    if language!="en": return message
+    if message in EN: return EN[message]
+    for prefix in ("Ошибка: ", "Защита размера Mix: ", "Защита границ: ", "Возвращено окон: "):
+        if message.startswith(prefix): return EN[prefix]+translate(message[len(prefix):],language)
+    # Several restore failures may be joined with a semicolon.
+    if "; " in message: return "; ".join(translate(p,language) for p in message.split("; "))
+    return message
 SAFE_SESSIONS={LAB}
 def allowed_title(t,role,lab_only):
     prefix=role+": "
@@ -458,13 +522,18 @@ class App:
         self.move_floats=tk.BooleanVar(value=False)
         self.guard=tk.BooleanVar(value=True)
         self.glaze=tk.BooleanVar(value=bool(shutil.which("glazewm.exe") or shutil.which("glazewm")))
-        self.state=tk.StringVar(value="Выключено. Окна Pro Tools не изменены.")
+        self.state_source="Выключено. Окна Pro Tools не изменены."
+        self.state=tk.StringVar(value=self.state_source)
+        self.toggle_source="Включить независимый Mix"
+        self.language="ru"
         self.theme="dark"
         self.monitor_index=None
         self.theme_file=BASE/"dockless_settings.json"
         try:
             pref=json.loads(self.theme_file.read_text("utf-8")); value=pref.get("theme")
             if value in ("dark","light"): self.theme=value
+            lang=pref.get("language")
+            if lang in ("ru","en"): self.language=lang
             index=pref.get("monitor")
             if type(index) is int and index>=0: self.monitor_index=index
         except (OSError,ValueError,AttributeError): pass
@@ -488,6 +557,10 @@ class App:
         ttk.Button(row,text="Вернуть окна",style="Secondary.TButton",command=self.recover).grid(row=0,column=1,sticky="ew",padx=(4,0))
         settings=ttk.Frame(f,style="Card.TFrame",padding=14); settings.pack(fill="x",pady=(0,12))
         ttk.Label(settings,text="Настройки",style="Section.TLabel").pack(anchor="w",pady=(0,6))
+        ttk.Label(settings,text="Язык / Language",style="Status.TLabel").pack(anchor="w",pady=(0,3))
+        self.language_box=ttk.Combobox(settings,state="readonly",style="Card.TCombobox",values=("Русский","English"))
+        self.language_box.pack(fill="x",pady=(0,7)); self.language_box.current(1 if self.language=="en" else 0)
+        self.language_box.bind("<<ComboboxSelected>>",self.select_language)
         ttk.Label(settings,text="Монитор для Mix",style="Status.TLabel").pack(anchor="w",pady=(0,3))
         self.monitor_box=ttk.Combobox(settings,state="readonly",style="Card.TCombobox",postcommand=self.refresh_monitors)
         self.monitor_box.pack(fill="x",pady=(0,7)); self.refresh_monitors()
@@ -498,10 +571,13 @@ class App:
         ttk.Checkbutton(settings,text="Восстанавливать раскладку при открытии сессии",variable=self.auto,style="Card.TCheckbutton").pack(anchor="w",pady=3)
         self.scope=ttk.Checkbutton(settings,text="Разрешить все открытые сессии",variable=self.any_project,style="Card.TCheckbutton"); self.scope.pack(anchor="w",pady=3)
         footer=ttk.Frame(f); footer.pack(fill="x")
-        ttk.Label(footer,text="v0.1.8  •  PREVIEW",style="Muted.TLabel").pack(side="left")
+        ttk.Label(footer,text=f"v{VERSION}  •  PREVIEW",style="Muted.TLabel").pack(side="left")
         self.hide_btn=ttk.Button(footer,text="Скрыть  ·  Ctrl+Alt+F12",style="Quiet.TButton",command=self.hide); self.hide_btn.pack(side="right")
         if not self.hotkey.available: self.hide_btn.configure(text="Скрыть (повторный запуск покажет окно)")
         ttk.Label(f,text="Сохраняйте копию проекта. Перед закрытием верните окна.",style="Muted.TLabel",wraplength=430).pack(anchor="w",pady=(10,0))
+        self.static_labels={}
+        self.collect_labels(f)
+        self.refresh_language()
         self.apply_theme()
         self.root.protocol("WM_DELETE_WINDOW",self.close); self.root.bind("<Escape>",lambda e:self.close())
         self.root.after(1200,self.tick); self.root.after(100,self.poll_hotkey)
@@ -511,6 +587,32 @@ class App:
             x,y,a,b,_=min(monitors(),key=lambda r:r[0])
             wrapper=w.api(w.u,"GetAncestor",w.HWND,w.HWND,W.UINT)(self.root.winfo_id(),2)
             if wrapper: w.position(wrapper,x+18,y+30,width+12,height+36)
+    def tr(self,message):
+        return translate(message,self.language)
+    def collect_labels(self,widget):
+        for child in widget.winfo_children():
+            if child not in (self.toggle,self.theme_btn) and "text" in child.keys() and not ("textvariable" in child.keys() and child.cget("textvariable")):
+                value=child.cget("text")
+                if value: self.static_labels[child]=value
+            self.collect_labels(child)
+    def refresh_language(self):
+        for widget,source in self.static_labels.items(): widget.configure(text=self.tr(source))
+        self.toggle.configure(text=self.tr(self.toggle_source))
+        self.state.set(self.tr(self.state_source))
+        self.refresh_monitors()
+        self.apply_theme()
+        self.root.update_idletasks()
+        self.root.geometry(f"{max(490,self.root.winfo_reqwidth())}x{self.root.winfo_reqheight()}")
+    def select_language(self,event=None):
+        self.language="en" if self.language_box.current()==1 else "ru"
+        self.refresh_language()
+        self.save_preferences()
+    def set_status(self,message):
+        self.state_source=str(message)
+        self.state.set(self.tr(self.state_source))
+    def set_toggle(self,message):
+        self.toggle_source=message
+        self.toggle.configure(text=self.tr(message))
     def apply_theme(self):
         dark=self.theme=="dark"
         bg,card,textc,muted,border,secondary,hover=("#10141f","#1a2030","#edf1f9","#9caac0","#313d55","#263149","#364664") if dark else ("#edf2f9","#ffffff","#1c2940","#53667f","#d7e0ed","#e9eff8","#dce6f6")
@@ -531,11 +633,11 @@ class App:
         st.configure("Card.TCombobox",fieldbackground=secondary,background=secondary,foreground=textc,arrowcolor=textc,bordercolor=border,padding=5)
         st.map("Card.TCombobox",fieldbackground=[("readonly",secondary)],foreground=[("readonly",textc)])
         self.root.option_add("*TCombobox*Listbox.background",secondary); self.root.option_add("*TCombobox*Listbox.foreground",textc)
-        self.theme_btn.configure(text="Светлая ☀" if dark else "Тёмная ☾")
+        self.theme_btn.configure(text=self.tr("Светлая ☀" if dark else "Тёмная ☾"))
     def refresh_monitors(self):
-        rows=sorted_monitors(); labels=["Автоматически (соседний монитор)"]
+        rows=sorted_monitors(); labels=[self.tr("Автоматически (соседний монитор)")]
         for i,(x,y,wid,hei,is_primary) in enumerate(rows):
-            labels.append(f"Монитор {i+1}  ·  {wid}×{hei}"+("  ·  основной" if is_primary else ""))
+            labels.append(f"{self.tr('Монитор')} {i+1}  ·  {wid}×{hei}"+(self.tr("  ·  основной") if is_primary else ""))
         self.monitor_box.configure(values=labels)
         if self.monitor_index is not None and self.monitor_index>=len(rows): self.monitor_index=None
         self.monitor_box.current(0 if self.monitor_index is None else self.monitor_index+1)
@@ -543,22 +645,22 @@ class App:
         i=self.monitor_box.current(); self.monitor_index=None if i<=0 else i-1
         self.save_preferences()
     def save_preferences(self):
-        try: self.theme_file.write_text(json.dumps({"theme":self.theme,"monitor":self.monitor_index}),encoding="utf-8")
+        try: self.theme_file.write_text(json.dumps({"theme":self.theme,"monitor":self.monitor_index,"language":self.language}),encoding="utf-8")
         except OSError: pass
     def toggle_theme(self):
         self.theme="light" if self.theme=="dark" else "dark"; self.apply_theme()
         self.save_preferences()
     def fail(self,e):
         self.running=False
-        self.toggle.configure(text="Вернуть исходные окна" if self.c.mix or self.c.edit or self.c.floats else "Включить независимый Mix")
+        self.set_toggle("Вернуть исходные окна" if self.c.mix or self.c.edit or self.c.floats else "Включить независимый Mix")
         self.scope.configure(state="disabled" if self.c.mix or self.c.edit or self.c.floats else "normal")
-        self.state.set("Ошибка: "+str(e))
+        self.set_status("Ошибка: "+str(e))
     def toggle_mode(self):
         if self.running or self.c.mix or self.c.edit or self.c.floats:
             try:
                 self.c.restore()
-                self.running=False; self.state.set("Выключено. Исходные окна возвращены.")
-                self.toggle.configure(text="Включить независимый Mix"); self.scope.configure(state="normal")
+                self.running=False; self.set_status("Выключено. Исходные окна возвращены.")
+                self.set_toggle("Включить независимый Mix"); self.scope.configure(state="normal")
             except Exception as e: self.fail(e)
             return
         try:
@@ -566,9 +668,9 @@ class App:
             self.c.monitor_index=self.monitor_index
             result=self.c.apply(not self.any_project.get(),self.move_floats.get())
             self.running=bool(self.c.mix and self.c.mix.live() and parent(self.c.mix.h)==0) or self.auto.get()
-            self.state.set(result)
+            self.set_status(result)
             self.scope.configure(state="disabled" if self.running else "normal")
-            self.toggle.configure(text="Выключить / вернуть окна" if self.running else "Включить независимый Mix")
+            self.set_toggle("Выключить / вернуть окна" if self.running else "Включить независимый Mix")
         except Exception as e:self.fail(e)
     def hide(self):
         self.root.withdraw()
@@ -581,32 +683,32 @@ class App:
         self.root.after(100,self.poll_hotkey)
     def recover(self):
         try:
-            n=recover_windows(not self.any_project.get()); self.state.set(f"Возвращено окон: {n}.")
-        except Exception as e: self.state.set(str(e))
+            n=recover_windows(not self.any_project.get()); self.set_status(f"Возвращено окон: {n}.")
+        except Exception as e: self.set_status(str(e))
     def tick(self):
         if self.guard.get():
             try:
-                if self.c.repair_collapsed_tile(): self.state.set("Размер Mix восстановлен по раскладке GlazeWM.")
-            except Exception as e: self.state.set("Защита размера Mix: "+str(e))
+                if self.c.repair_collapsed_tile(): self.set_status("Размер Mix восстановлен по раскладке GlazeWM.")
+            except Exception as e: self.set_status("Защита размера Mix: "+str(e))
         if self.guard.get():
             try: recover_windows(not self.any_project.get())
-            except Exception as e: self.state.set("Защита границ: "+str(e))
+            except Exception as e: self.set_status("Защита границ: "+str(e))
         if self.running and self.auto.get():
-            try:self.state.set(self.c.apply(not self.any_project.get(),self.move_floats.get()))
+            try:self.set_status(self.c.apply(not self.any_project.get(),self.move_floats.get()))
             except Exception as e:self.fail(e)
         self.root.after(1200,self.tick)
     def remember(self):
-        try:self.c.remember();self.state.set("Раскладка сохранена на диске.")
-        except Exception as e:self.state.set(str(e))
+        try:self.c.remember();self.set_status("Раскладка сохранена на диске.")
+        except Exception as e:self.set_status(str(e))
     def default(self):
         try:
             self.c.glaze_compat=self.glaze.get()
             self.c.monitor_index=self.monitor_index
-            self.state.set(self.c.default(not self.any_project.get(),self.move_floats.get()))
+            self.set_status(self.c.default(not self.any_project.get(),self.move_floats.get()))
             self.running=True
             self.scope.configure(state="disabled")
-            self.toggle.configure(text="Выключить / вернуть окна")
-        except Exception as e:self.state.set(str(e))
+            self.set_toggle("Выключить / вернуть окна")
+        except Exception as e:self.set_status(str(e))
     def close(self):
         try:self.c.restore();self.hotkey.close();self.root.destroy()
         except Exception as e:self.fail(e)

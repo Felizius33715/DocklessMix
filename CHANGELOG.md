@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.9-preview
+- English/Russian language selector with immediate UI translation and persistent preference.
+- Separate, equivalent English and Russian README pages.
+- Window management logic unchanged.
+
 ## 0.1.8-preview
 - Select the destination monitor in settings; preference is persisted.
 

@@ -12,32 +12,33 @@ Dockless Mix is an unofficial portable Windows utility. It detaches the **real n
 2. Download `DocklessMix.exe`, not the source-code ZIP unless you are a developer.
 3. Put the executable in its own writable folder, such as Documents/DocklessMix. No installer is required.
 4. Start Pro Tools and open a copied session. Bring both Edit and Mix into view via the **Window** menu.
-5. Double-click the executable. The controller opens in a small window. The current interface has Russian labels; the exact labels are listed below. Verify the origin of any unsigned executable and do not disable Windows security to run an untrusted copy.
+5. Double-click the executable. The controller opens in a small window. Choose **English** in **Настройки → Язык / Language**. The interface changes immediately and the choice is saved. Verify the origin of any unsigned executable and do not disable Windows security to run an untrusted copy.
 
 ## 3. Move the mixer to another screen
 
 ![Monitor layout diagram](docs/monitor-layout.svg)
 
-1. In **Настройки** (Settings), find **Монитор для Mix** (Mix monitor). Choose your desired monitor from the dropdown. Monitor numbers are ordered by position from left to right, then top to bottom; the primary display and resolutions are labeled. These numbers may differ from Windows Display Settings.
-2. Choose **Автоматически (соседний монитор)** to use the adjacent monitor; the automatic mode also handles a single display.
-3. Click **Mix на выбранный монитор** (Mix to selected monitor) to detach and move the mixer in one step. Or click **Включить независимый Mix** (Enable independent Mix) to enable the independent-window mode.
+1. In **Settings**, find **Mix monitor**. Choose your desired monitor from the dropdown. Monitor numbers are ordered by position from left to right, then top to bottom; the primary display and resolutions are labeled. These numbers may differ from Windows Display Settings.
+2. Choose **Automatic (adjacent monitor)** to use the adjacent monitor; the automatic mode also handles a single display.
+3. Click **Mix to selected monitor** to detach and move the mixer in one step. Or click **Enable independent Mix** to enable the independent-window mode.
 4. Verify that Mix is separate and Edit and the top menu are still in the Pro Tools main window. You can move Mix via its title bar; the faders and other controls still belong to real Pro Tools.
-5. When you are finished, click **Выключить / вернуть окна** (Disable / restore windows). This reattaches Mix instead of closing your session.
+5. When you are finished, click **Disable / restore windows**. This reattaches Mix instead of closing your session.
 
 ## 4. Save your layout
 
-Arrange Mix where you like. If maximized, restore its normal size before saving. Click **Запомнить раскладку** (Remember layout). Dockless saves window coordinates in `window_layout.json`; theme and monitor selection are stored in `dockless_settings.json`, both beside the executable. Enable **Восстанавливать раскладку при открытии сессии** if you want the running helper to reapply the arrangement when a compatible session opens. With GlazeWM, the tiling manager controls final tile geometry. If monitors are disconnected or rearranged, reselect the target display and use the recovery button when necessary.
+Arrange Mix where you like. If maximized, restore its normal size before saving. Click **Remember layout**. Dockless saves window coordinates in `window_layout.json`; language, theme and monitor selection are stored in `dockless_settings.json`, both beside the executable. Enable **Restore layout when a session opens** if you want the running helper to reapply the arrangement when a compatible session opens. With GlazeWM, the tiling manager controls final tile geometry. If monitors are disconnected or rearranged, reselect the target display and use the recovery button when necessary.
 
 ## 5. Every setting explained
 
-| Russian label | Meaning / recommended use |
+| Setting | Meaning / recommended use |
 |---|---|
-| Монитор для Mix | Target display for transfers. Choose manually if automatic does not match your desk. |
-| GlazeWM — управление микшером | Optional native tiling integration. Enable before detaching if the manager and its CLI are available. |
-| Защита от потери и схлопывания окон | Recovers inaccessible title bars and a collapsed large GlazeWM tile. Keep enabled for normal use. |
-| Перемещать дополнительные панели влево | Positions supported existing floating panels, such as System Usage and Transport, on the left without resizing them. Optional, intended for three displays. |
-| Восстанавливать раскладку при открытии сессии | Automatically attempts to reapply the arrangement while Dockless runs. |
-| Разрешить все открытые сессии | Allows ordinary Pro Tools sessions instead of restricting to a session named Dockless Test. On by default; use copies. |
+| Language / Язык | Switch English and Russian immediately. The choice is saved. |
+| Mix monitor | Target display for transfers. Choose manually if automatic does not match your desk. |
+| GlazeWM — mixer window management | Optional native tiling integration. Enable before detaching if the manager and its CLI are available. |
+| Protect against lost and collapsed windows | Recovers inaccessible title bars and a collapsed large GlazeWM tile. Keep enabled for normal use. |
+| Move additional panels to the left | Positions supported existing floating panels, such as System Usage and Transport, on the left without resizing them. Optional, intended for three displays. |
+| Restore layout when a session opens | Automatically attempts to reapply the arrangement while Dockless runs. |
+| Allow all open sessions | Allows ordinary Pro Tools sessions instead of restricting to a session named Dockless Test. On by default; use copies. |
 
 ## 6. Optional GlazeWM integration
 
@@ -45,7 +46,7 @@ If you do not use GlazeWM, leave the option unchecked. If you already use it, en
 
 ## 7. Hide, quit, update
 
-Click **Скрыть** (Hide) or press **Ctrl+Alt+F12** to hide the controller without reattaching Mix. Press the same shortcut to bring it back. If the shortcut is unavailable, relaunching the executable attempts to show the existing controller. To quit, restore windows and close Dockless via its own title-bar X. Do not force-kill the helper during independent mode. Before upgrading, restore windows, quit Dockless, replace the executable, and keep the JSON settings files if desired. Do not change the Avid installation.
+Click **Hide** or press **Ctrl+Alt+F12** to hide the controller without reattaching Mix. Press the same shortcut to bring it back. If the shortcut is unavailable, relaunching the executable attempts to show the existing controller. To quit, restore windows and close Dockless via its own title-bar X. Do not force-kill the helper during independent mode. Before upgrading, restore windows, quit Dockless, replace the executable, and keep the JSON settings files if desired. Do not change the Avid installation.
 
 ## 8. Troubleshooting
 
@@ -55,7 +56,7 @@ Click **Скрыть** (Hide) or press **Ctrl+Alt+F12** to hide the controller w
 | Mixer is on the wrong display | Select the target monitor and click Mix to selected monitor. Recheck after unplugging monitors. |
 | Tiny mixer square | Keep protection enabled; a visible large GlazeWM tile should recover from an abnormal collapse. Otherwise use the transfer button or turn independent mode off and on. |
 | GlazeWM ignores Mix | Ensure the manager is running and its CLI is available (`glazewm query windows`). Enable integration before detachment; use ordinary mode as a fallback. |
-| Window is off-screen | Click **Вернуть окна** (Recover lost windows), or restore the normal arrangement. |
+| Window is off-screen | Click **Recover windows**, or restore the normal arrangement. |
 | Controller disappeared | Press Ctrl+Alt+F12 or reopen the executable. |
 | Reattachment fails | Retry Restore. Save your session and restart Pro Tools normally if required. |
 
